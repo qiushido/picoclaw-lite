@@ -1,0 +1,64 @@
+services:
+  # ─────────────────────────────────────────────
+  # PicoClaw Agent (one-shot query)
+  #   docker compose -f docker/docker-compose.yml run --rm picoclaw-lite-agent -m "Hello"
+  # ─────────────────────────────────────────────
+  picoclaw-lite-agent:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: docker.io/qiushido/picoclaw-lite:latest
+    container_name: picoclaw-lite-agent
+    profiles:
+      - agent
+    # Uncomment to access host network; leave commented unless needed.
+    #extra_hosts:
+    #  - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/root/.picoclaw-lite
+    entrypoint: ["picoclaw-lite", "agent"]
+    stdin_open: true
+    tty: true
+
+  # ─────────────────────────────────────────────
+  # PicoClaw Gateway (Long-running Bot)
+  #   docker compose -f docker/docker-compose.yml --profile gateway up
+  # ─────────────────────────────────────────────
+  picoclaw-lite-gateway:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: docker.io/qiushido/picoclaw-lite:latest
+    container_name: picoclaw-lite-gateway
+    restart: unless-stopped
+    profiles:
+      - gateway
+    # Uncomment to access host network; leave commented unless needed.
+    #extra_hosts:
+    #  - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/root/.picoclaw-lite
+
+  # ─────────────────────────────────────────────
+  # PicoClaw Launcher (Web Console + Gateway)
+  #   docker compose -f docker/docker-compose.yml --profile launcher up
+  # ─────────────────────────────────────────────
+  picoclaw-lite-launcher:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.launcher
+    image: docker.io/qiushido/picoclaw-lite:launcher
+    container_name: picoclaw-lite-launcher
+    restart: unless-stopped
+    profiles:
+      - launcher
+    environment:
+      - PICOCLAW_GATEWAY_HOST=0.0.0.0
+      # Set a fixed dashboard token instead of a random one each restart.
+      # If not set, a random token is generated and printed to the console on startup.
+      #- PICOCLAW_LAUNCHER_TOKEN=your-secret-token-here
+    ports:
+      - "18800:18800"
+      - "18790:18790"
+    volumes:
+      - ./data:/root/.picoclaw-lite
